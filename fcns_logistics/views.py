@@ -1,3 +1,4 @@
+from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView, LogoutView
@@ -73,6 +74,7 @@ def add_expense_view(request):
                     "No puedes registrar gastos en una ruta asignada a otro conductor.",
                 )
             expense.save()
+            messages.success(request, "Gasto registrado correctamente.")
             return redirect('fcns_logistics:dashboard')
     else:
         form = ExpenseForm(user=request.user)
@@ -114,7 +116,11 @@ def create_route_view(request):
     if request.method == 'POST':
         form = RouteForm(request.POST)
         if form.is_valid():
-            form.save()
+            ruta = form.save()
+            messages.success(
+                request,
+                f"Ruta '{ruta.origin} → {ruta.destination}' creada exitosamente.",
+            )
             return redirect('fcns_logistics:dashboard')
     else:
         form = RouteForm()
@@ -134,7 +140,11 @@ def edit_route_view(request, pk):
     if request.method == 'POST':
         form = RouteForm(request.POST, instance=route)
         if form.is_valid():
-            form.save()
+            ruta = form.save()
+            messages.success(
+                request,
+                f"Ruta '{ruta.origin} → {ruta.destination}' actualizada correctamente.",
+            )
             return redirect('fcns_logistics:dashboard')
     else:
         form = RouteForm(instance=route)
@@ -156,7 +166,9 @@ def delete_route_view(request, pk):
 
     route = get_object_or_404(Route, pk=pk)
     if request.method == 'POST':
+        nombre_ruta = f"{route.origin} → {route.destination}"
         route.delete()
+        messages.warning(request, f"La ruta '{nombre_ruta}' fue eliminada.")
         return redirect('fcns_logistics:dashboard')
 
     return render(request, 'fcns_logistics/route_confirm_delete.html', {'route': route})
