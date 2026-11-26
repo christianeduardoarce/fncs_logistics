@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Eliminar Ruta - FCNS</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; background-color: #f4f7f6; color: #333; }
+        .container { max-width: 480px; margin: auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        h1 { color: #c0392b; font-size: 22px; }
+        .btn-delete { background: #e74c3c; color: white; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; font-size: 15px; }
+        .btn-delete:hover { background: #c0392b; }
+        .btn-cancel { display: inline-block; margin-left: 12px; color: #2c3e50; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>¿Eliminar esta ruta?</h1>
+        <p><strong>Origen:</strong> {{ route.origin }}</p>
+        <p><strong>Destino:</strong> {{ route.destination }}</p>
+        <p><strong>Camión:</strong> {{ route.truck.license_plate }}</p>
+        <p>Esta acción no se puede deshacer.</p>
+        <form method="post">
+            {% csrf_token %}
+            <button type="submit" class="btn-delete">Sí, eliminar ruta</button>
+            <a href="{% url 'fcns_logistics:dashboard' %}" class="btn-cancel">Cancelar</a>
+        </form>
+    </div>
+</body>
+</html>

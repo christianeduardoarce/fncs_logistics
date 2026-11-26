@@ -12,26 +12,28 @@
         table { width: 100%; border-collapse: collapse; margin-top: 20px; }
         th, td { padding: 12px; border: 1px solid #ddd; text-align: left; }
         th { background-color: #2c3e50; color: white; }
-        a.btn { display: inline-block; padding: 10px 15px; background: #2c3e50; color: white; text-decoration: none; border-radius: 4px; margin-top: 15px; }
-        a.btn:hover { background: #34495e; }
+        a.btn { display: inline-block; padding: 10px 15px; background: #2c3e50; color: white; text-decoration: none; border-radius: 4px; margin-right: 8px; }
+        a.btn:hover { opacity: 0.9; }
     </style>
 </head>
 <body>
     <div class="container">
         <h1>Panel de Control de Flota</h1>
-        
+
         <div class="user-info">
             <p><strong>Usuario:</strong> {{ user.username }}</p>
             <p><strong>Rol:</strong> {{ user.get_role_display }}</p>
-            <div style="float: right;">
-    <form action="{% url 'fcns_logistics:logout' %}" method="post" style="display: inline;">
-        {% csrf_token %}
-        <button type="submit" style="background: #e74c3c; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer;">Cerrar Sesión</button>
-    </form>
-</div>
+            <form action="{% url 'fcns_logistics:logout' %}" method="post" style="margin-top: 10px;">
+                {% csrf_token %}
+                <button type="submit" style="background: #e74c3c; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 14px;">Cerrar Sesión</button>
+            </form>
         </div>
 
         <a href="{% url 'fcns_logistics:add_expense' %}" class="btn" style="background: #27ae60;">+ Registrar Gasto</a>
+        {% if user.role == 'ADMIN' or user.is_superuser %}
+            <a href="{% url 'fcns_logistics:create_route' %}" class="btn" style="background: #2980b9;">+ Nueva Ruta</a>
+        {% endif %}
+
         <h2>Rutas Asignadas</h2>
         {% if routes %}
             <table>
@@ -43,27 +45,31 @@
                         <th>Conductor</th>
                         <th>Estado</th>
                         <th>Fecha de Salida</th>
+                        {% if user.role == 'ADMIN' or user.is_superuser %}
+                            <th>Acciones</th>
+                        {% endif %}
                     </tr>
                 </thead>
                 <tbody>
                     {% for route in routes %}
                     <tr>
-                        <td><a href="{% url 'fcns_logistics:route_detail' route.id %}" style="color: #2980b9; text-decoration: none; font-weight: bold;">{{ route.origin }}</a></td>>
+                        <td><a href="{% url 'fcns_logistics:route_detail' route.id %}" style="color: #2980b9; font-weight: bold;">{{ route.origin }}</a></td>
                         <td>{{ route.destination }}</td>
                         <td>{{ route.truck.license_plate }}</td>
                         <td>{{ route.driver.username }}</td>
                         <td>{{ route.get_status_display }}</td>
                         <td>{{ route.departure_date }}</td>
+                        {% if user.role == 'ADMIN' or user.is_superuser %}
+                            <td>
+                                <a href="{% url 'fcns_logistics:delete_route' route.id %}" style="color: #c0392b; font-weight: bold; text-decoration: none;">Eliminar</a>
+                            </td>
+                        {% endif %}
                     </tr>
                     {% endfor %}
                 </tbody>
             </table>
         {% else %}
-            <p>No hay rutas registradas o asignadas actualmente.</p>
-        {% endif %}
-
-        {% if user.is_staff %}
-            <a href="{% url 'admin:index' %}" class="btn">Ir al Panel de Administración</a>
+            <p>No hay rutas registradas por el momento.</p>
         {% endif %}
     </div>
 </body>
