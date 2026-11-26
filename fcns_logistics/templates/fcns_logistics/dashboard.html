@@ -1,158 +1,136 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard Administrativo - FCNS</title>
-    <style>
-        * { box-sizing: border-box; }
-        body { font-family: Arial, sans-serif; margin: 0; background-color: #f4f7f6; color: #333; }
+{% extends 'fcns_logistics/base.html' %}
 
-        /* Menú de navegación */
-        .navbar { background-color: #2c3e50; color: white; padding: 14px 30px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-        .navbar-brand { font-size: 20px; font-weight: bold; color: white; text-decoration: none; }
-        .navbar-links { display: flex; align-items: center; gap: 15px; flex-wrap: wrap; }
-        .navbar-links a { color: #ecf0f1; text-decoration: none; font-size: 14px; padding: 6px 10px; border-radius: 4px; }
-        .navbar-links a:hover { background-color: #34495e; }
-        .btn-logout { background: #e74c3c; color: white; border: none; padding: 7px 12px; border-radius: 4px; cursor: pointer; font-size: 13px; }
-        .btn-logout:hover { background: #c0392b; }
+{% block title %}Dashboard Administrativo - FCNS{% endblock %}
 
-        .container { max-width: 1050px; margin: 30px auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.08); }
-        .header-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid #eee; padding-bottom: 15px; margin-bottom: 25px; }
-        .header-bar h1 { margin: 0; color: #2c3e50; font-size: 24px; }
-        .user-badge { background: #e8f4f8; color: #2c3e50; padding: 8px 14px; border-radius: 20px; font-size: 14px; }
+{% block extra_css %}
+<style>
+    .header-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        border-bottom: 1px solid #e2e8f0;
+        padding-bottom: 15px;
+        margin-bottom: 24px;
+    }
+    .header-bar h1 { margin: 0; font-size: 24px; }
+    .user-badge {
+        background: #e8f4f8;
+        color: #2c3e50;
+        padding: 7px 14px;
+        border-radius: 20px;
+        font-size: 14px;
+    }
+    .cards-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 16px;
+        margin-bottom: 28px;
+    }
+    .card {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-left: 5px solid #2c3e50;
+        border-radius: 6px;
+        padding: 18px;
+    }
+    .card.routes { border-left-color: #2980b9; }
+    .card.expenses { border-left-color: #27ae60; }
+    .card.trucks { border-left-color: #e67e22; }
+    .card.drivers { border-left-color: #8e44ad; }
+    .card-title { font-size: 12px; text-transform: uppercase; color: #64748b; margin: 0 0 6px 0; font-weight: bold; }
+    .card-value { font-size: 28px; font-weight: bold; margin: 0; }
+    .card-sub { font-size: 12px; color: #64748b; margin-top: 6px; }
+    .modules-section { margin-bottom: 28px; }
+    .modules-grid { display: flex; gap: 10px; flex-wrap: wrap; }
+    .actions-cell { white-space: nowrap; }
+</style>
+{% endblock %}
 
-        /* Tarjetas de indicadores */
-        .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 30px; }
-        .card { background: #f8fafc; border: 1px solid #e2e8f0; border-left: 5px solid #2c3e50; border-radius: 6px; padding: 18px; }
-        .card.routes { border-left-color: #2980b9; }
-        .card.expenses { border-left-color: #27ae60; }
-        .card.trucks { border-left-color: #e67e22; }
-        .card.drivers { border-left-color: #8e44ad; }
-        .card-title { font-size: 13px; text-transform: uppercase; color: #64748b; margin: 0 0 8px 0; font-weight: bold; }
-        .card-value { font-size: 28px; font-weight: bold; color: #1e293b; margin: 0; }
-        .card-sub { font-size: 12px; color: #64748b; margin-top: 6px; }
-
-        /* Módulos / Accesos rápidos */
-        .modules-section { margin-bottom: 30px; }
-        .modules-section h2, .table-section h2 { color: #2c3e50; font-size: 18px; margin-bottom: 12px; }
-        .modules-grid { display: flex; gap: 12px; flex-wrap: wrap; }
-        a.btn { display: inline-block; padding: 10px 16px; background: #2c3e50; color: white; text-decoration: none; border-radius: 4px; font-size: 14px; font-weight: bold; }
-        a.btn:hover { opacity: 0.9; }
-
-        /* Tabla */
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        th, td { padding: 12px; border: 1px solid #ddd; text-align: left; font-size: 14px; }
-        th { background-color: #2c3e50; color: white; }
-        tr:nth-child(even) { background-color: #f9fbfb; }
-    </style>
-</head>
-<body>
-
-    <nav class="navbar">
-        <a href="{% url 'fcns_logistics:dashboard' %}" class="navbar-brand">FCNS Logistics</a>
-        <div class="navbar-links">
-            <a href="{% url 'fcns_logistics:dashboard' %}">Inicio</a>
-            <a href="{% url 'fcns_logistics:add_expense' %}">Registrar Gasto</a>
-            {% if user.role == 'ADMIN' or user.is_superuser %}
-                <a href="{% url 'fcns_logistics:create_route' %}">Nueva Ruta</a>
-                <a href="/admin/">Panel Admin</a>
-            {% endif %}
-            <form action="{% url 'fcns_logistics:logout' %}" method="post" style="margin: 0;">
-                {% csrf_token %}
-                <button type="submit" class="btn-logout">Cerrar Sesión</button>
-            </form>
-        </div>
-    </nav>
-
-    <div class="container">
-        <div class="header-bar">
-            <h1>Dashboard Administrativo</h1>
-            <div class="user-badge">
-                <strong>{{ user.username }}</strong> · {{ user.get_role_display }}
-            </div>
-        </div>
-
-        <div class="cards-grid">
-            <div class="card routes">
-                <p class="card-title">Rutas Registradas</p>
-                <p class="card-value">{{ total_routes }}</p>
-                <p class="card-sub">Total en sistema</p>
-            </div>
-
-            <div class="card expenses">
-                <p class="card-title">Gastos Registrados</p>
-                <p class="card-value">{{ total_expenses_count }}</p>
-                <p class="card-sub">Monto total: ${{ total_expenses_amount }}</p>
-            </div>
-
-            <div class="card trucks">
-                <p class="card-title">Camiones (Flota)</p>
-                <p class="card-value">{{ total_trucks }}</p>
-                <p class="card-sub">Unidades registradas</p>
-            </div>
-
-            <div class="card drivers">
-                <p class="card-title">Conductores</p>
-                <p class="card-value">{{ total_drivers }}</p>
-                <p class="card-sub">Choferes activos</p>
-            </div>
-        </div>
-
-        <div class="modules-section">
-            <h2>Módulos de Administración</h2>
-            <div class="modules-grid">
-                <a href="{% url 'fcns_logistics:add_expense' %}" class="btn" style="background: #27ae60;">+ Registrar Gasto</a>
-                {% if user.role == 'ADMIN' or user.is_superuser %}
-                    <a href="{% url 'fcns_logistics:create_route' %}" class="btn" style="background: #2980b9;">+ Nueva Ruta</a>
-                    <a href="/admin/fcns_logistics/truck/" class="btn" style="background: #e67e22;">Gestionar Camiones</a>
-                    <a href="/admin/fcns_logistics/customuser/" class="btn" style="background: #8e44ad;">Gestionar Usuarios</a>
-                    <a href="/admin/" class="btn" style="background: #34495e;">Administración General</a>
-                {% endif %}
-            </div>
-        </div>
-
-        <div class="table-section">
-            <h2>Rutas Registradas</h2>
-            {% if routes %}
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Origen</th>
-                            <th>Destino</th>
-                            <th>Camión</th>
-                            <th>Conductor</th>
-                            <th>Estado</th>
-                            <th>Fecha de Salida</th>
-                            {% if user.role == 'ADMIN' or user.is_superuser %}
-                                <th>Acciones</th>
-                            {% endif %}
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for route in routes %}
-                        <tr>
-                            <td><a href="{% url 'fcns_logistics:route_detail' route.id %}" style="color: #2980b9; font-weight: bold;">{{ route.origin }}</a></td>
-                            <td>{{ route.destination }}</td>
-                            <td>{{ route.truck.license_plate }}</td>
-                            <td>{{ route.driver.username }}</td>
-                            <td>{{ route.get_status_display }}</td>
-                            <td>{{ route.departure_date }}</td>
-                            {% if user.role == 'ADMIN' or user.is_superuser %}
-                                <td>
-                                    <a href="{% url 'fcns_logistics:edit_route' route.id %}" style="color: #2980b9; font-weight: bold; text-decoration: none; margin-right: 10px;">Editar</a>
-                                    <a href="{% url 'fcns_logistics:delete_route' route.id %}" style="color: #c0392b; font-weight: bold; text-decoration: none;">Eliminar</a>
-                                </td>
-                            {% endif %}
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            {% else %}
-                <p>No hay rutas registradas por el momento.</p>
-            {% endif %}
-        </div>
+{% block content %}
+<div class="header-bar">
+    <h1>Dashboard Administrativo</h1>
+    <div class="user-badge">
+        <strong>{{ user.username }}</strong> · {{ user.get_role_display }}
     </div>
+</div>
 
-</body>
-</html>
+<div class="cards-grid">
+    <div class="card routes">
+        <p class="card-title">Rutas Registradas</p>
+        <p class="card-value">{{ total_routes }}</p>
+        <p class="card-sub">Total en sistema</p>
+    </div>
+    <div class="card expenses">
+        <p class="card-title">Gastos Registrados</p>
+        <p class="card-value">{{ total_expenses_count }}</p>
+        <p class="card-sub">Monto total: ${{ total_expenses_amount }}</p>
+    </div>
+    <div class="card trucks">
+        <p class="card-title">Camiones (Flota)</p>
+        <p class="card-value">{{ total_trucks }}</p>
+        <p class="card-sub">Unidades registradas</p>
+    </div>
+    <div class="card drivers">
+        <p class="card-title">Conductores</p>
+        <p class="card-value">{{ total_drivers }}</p>
+        <p class="card-sub">Choferes activos</p>
+    </div>
+</div>
+
+<div class="modules-section">
+    <h2>Módulos de Administración</h2>
+    <div class="modules-grid">
+        <a href="{% url 'fcns_logistics:add_expense' %}" class="btn btn-success">+ Registrar Gasto</a>
+        {% if user.role == 'ADMIN' or user.is_superuser %}
+            <a href="{% url 'fcns_logistics:create_route' %}" class="btn btn-primary">+ Nueva Ruta</a>
+            <a href="/admin/fcns_logistics/truck/" class="btn btn-warning">Gestionar Camiones</a>
+            <a href="/admin/fcns_logistics/customuser/" class="btn btn-purple">Gestionar Usuarios</a>
+            <a href="/admin/" class="btn">Administración General</a>
+        {% endif %}
+    </div>
+</div>
+
+<div>
+    <h2>Rutas Registradas</h2>
+    {% if routes %}
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Origen</th>
+                        <th>Destino</th>
+                        <th>Camión</th>
+                        <th>Conductor</th>
+                        <th>Estado</th>
+                        <th>Fecha de Salida</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for route in routes %}
+                    <tr>
+                        <td><strong>{{ route.origin }}</strong></td>
+                        <td>{{ route.destination }}</td>
+                        <td>{{ route.truck.license_plate }}</td>
+                        <td>{{ route.driver.username }}</td>
+                        <td>{{ route.get_status_display }}</td>
+                        <td>{{ route.departure_date }}</td>
+                        <td class="actions-cell">
+                            <a href="{% url 'fcns_logistics:route_detail' route.id %}" class="btn btn-sm">Detalle</a>
+                            {% if user.role == 'ADMIN' or user.is_superuser %}
+                                <a href="{% url 'fcns_logistics:edit_route' route.id %}" class="btn btn-primary btn-sm">Editar</a>
+                                <a href="{% url 'fcns_logistics:delete_route' route.id %}" class="btn btn-danger btn-sm">Eliminar</a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p>No hay rutas registradas por el momento.</p>
+    {% endif %}
+</div>
+{% endblock %}
