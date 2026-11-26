@@ -1,3 +1,4 @@
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView, LogoutView
 from django.db.models import Sum
@@ -5,7 +6,9 @@ from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import ExpenseForm, RouteForm
-from .models import Expense, Route
+from .models import Expense, Route, Truck
+
+User = get_user_model()
 
 
 def _es_admin(user):
@@ -25,10 +28,26 @@ class CustomLogoutView(LogoutView):
 def dashboard_view(request):
     if getattr(request.user, 'role', None) == 'DRIVER':
         routes = Route.objects.filter(driver=request.user)
+        expenses = Expense.objects.filter(route__driver=request.user)
     else:
         routes = Route.objects.all()
+        expenses = Expense.objects.all()
 
-    return render(request, 'fcns_logistics/dashboard.html', {'routes': routes})
+    total_routes = routes.count()
+    total_expenses_count = expenses.count()
+    total_expenses_amount = expenses.aggregate(total=Sum('amount'))['total'] or 0
+    total_trucks = Truck.objects.count()
+    total_drivers = User.objects.filter(role='DRIVER').count()
+
+    context = {
+        'routes': routes,
+        'total_routes': total_routes,
+        'total_expenses_count': total_expenses_count,
+        'total_expenses_amount': total_expenses_amount,
+        'total_trucks': total_trucks,
+        'total_drivers': total_drivers,
+    }
+    return render(request, 'fcns_logistics/dashboard.html', context)
 
 
 @login_required
@@ -78,6 +97,27 @@ def create_route_view(request):
         form = RouteForm()
 
     return render(request, 'fcns_logistics/route_form.html', {'form': form})
+
+
+@login_required
+def edit_route_view(request, pk):
+    if not _es_admin(request.user):
+        return HttpResponseForbidden("Solo los administradores pueden editar rutas.")
+
+    route = get_object_or_404(Route, pk=pk)
+    if request.method == 'POST':
+        form = RouteForm(request.POST, instance=route)
+        if form.is_valid():
+            form.save()
+            return redirect('fcns_logistics:dashboard')
+    else:
+        form = RouteForm(instance=route)
+
+    return render(
+        request,
+        'fcns_logistics/route_form.html',
+        {'form': form, 'is_edit': True, 'route': route},
+    )
 
 
 @login_required
