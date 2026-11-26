@@ -2,7 +2,6 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView, LogoutView
 from django.db.models import Sum
-from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import ExpenseForm, RouteForm
@@ -13,6 +12,15 @@ User = get_user_model()
 
 def _es_admin(user):
     return getattr(user, 'role', None) == 'ADMIN' or user.is_superuser
+
+
+def _denegar_acceso(request, mensaje):
+    return render(
+        request,
+        'fcns_logistics/403.html',
+        {'mensaje': mensaje},
+        status=403,
+    )
 
 
 class CustomLoginView(LoginView):
@@ -55,7 +63,16 @@ def add_expense_view(request):
     if request.method == 'POST':
         form = ExpenseForm(request.POST, user=request.user)
         if form.is_valid():
-            form.save()
+            expense = form.save(commit=False)
+            if (
+                getattr(request.user, 'role', None) == 'DRIVER'
+                and expense.route.driver != request.user
+            ):
+                return _denegar_acceso(
+                    request,
+                    "No puedes registrar gastos en una ruta asignada a otro conductor.",
+                )
+            expense.save()
             return redirect('fcns_logistics:dashboard')
     else:
         form = ExpenseForm(user=request.user)
@@ -67,7 +84,10 @@ def add_expense_view(request):
 def route_detail_view(request, pk):
     route = get_object_or_404(Route, pk=pk)
     if getattr(request.user, 'role', None) == 'DRIVER' and route.driver != request.user:
-        return HttpResponseForbidden("No tienes permiso para ver esta ruta.")
+        return _denegar_acceso(
+            request,
+            "No tienes permiso para consultar una ruta asignada a otro conductor.",
+        )
 
     expenses = Expense.objects.filter(route=route)
     total_expenses = expenses.aggregate(total=Sum('amount'))['total'] or 0
@@ -86,7 +106,10 @@ def route_detail_view(request, pk):
 @login_required
 def create_route_view(request):
     if not _es_admin(request.user):
-        return HttpResponseForbidden("Solo los administradores pueden crear rutas.")
+        return _denegar_acceso(
+            request,
+            "Solo los administradores pueden crear nuevas rutas.",
+        )
 
     if request.method == 'POST':
         form = RouteForm(request.POST)
@@ -102,7 +125,10 @@ def create_route_view(request):
 @login_required
 def edit_route_view(request, pk):
     if not _es_admin(request.user):
-        return HttpResponseForbidden("Solo los administradores pueden editar rutas.")
+        return _denegar_acceso(
+            request,
+            "Solo los administradores pueden editar rutas existentes.",
+        )
 
     route = get_object_or_404(Route, pk=pk)
     if request.method == 'POST':
@@ -123,7 +149,10 @@ def edit_route_view(request, pk):
 @login_required
 def delete_route_view(request, pk):
     if not _es_admin(request.user):
-        return HttpResponseForbidden("Solo los administradores pueden eliminar rutas.")
+        return _denegar_acceso(
+            request,
+            "Solo los administradores pueden eliminar rutas.",
+        )
 
     route = get_object_or_404(Route, pk=pk)
     if request.method == 'POST':
