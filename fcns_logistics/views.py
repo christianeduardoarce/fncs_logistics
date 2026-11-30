@@ -24,6 +24,12 @@ def _denegar_acceso(request, mensaje):
     )
 
 
+def _usuario_puede_gestionar_gasto(user, expense):
+    if _es_superusuario(user):
+        return True
+    return expense.route.driver_id == user.id
+
+
 class CustomLoginView(LoginView):
     template_name = 'fcns_logistics/login.html'
     redirect_authenticated_user = True
@@ -91,7 +97,7 @@ def add_expense_view(request):
         form = ExpenseForm(request.POST, user=request.user)
         if form.is_valid():
             expense = form.save(commit=False)
-            if not _es_superusuario(request.user) and expense.route.driver != request.user:
+            if not _es_superusuario(request.user) and expense.route.driver_id != request.user.id:
                 return _denegar_acceso(
                     request,
                     "No puedes registrar gastos en una ruta que no te pertenece.",
@@ -159,10 +165,10 @@ def expenses_total_view(request):
 def delete_expense_view(request, pk):
     expense = get_object_or_404(Expense, pk=pk)
 
-    if not _es_superusuario(request.user) and expense.route.driver != request.user:
+    if not _usuario_puede_gestionar_gasto(request.user, expense):
         return _denegar_acceso(
             request,
-            "No tienes permiso para eliminar un gasto que no pertenece a tus rutas.",
+            "No tienes permiso para eliminar un gasto que pertenece a otro usuario.",
         )
 
     if request.method == 'POST':
@@ -185,7 +191,7 @@ def delete_expense_view(request, pk):
 @login_required
 def route_detail_view(request, pk):
     route = get_object_or_404(Route, pk=pk)
-    if not _es_superusuario(request.user) and route.driver != request.user:
+    if not _es_superusuario(request.user) and route.driver_id != request.user.id:
         return _denegar_acceso(
             request,
             "No tienes permiso para ver esta ruta.",
