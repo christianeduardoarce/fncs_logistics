@@ -1,0 +1,16 @@
+{% extends 'fcns_logistics/base.html' %}
+
+{% block title %}{% if is_edit %}Editar Ruta{% else %}Nueva Ruta{% endif %} - FCNS{% endblock %}
+{% block container_class %}container-narrow{% endblock %}
+
+{% block content %}
+<h1>{% if is_edit %}Editar Ruta{% else %}Crear Nueva Ruta{% endif %}</h1>
+<form method="post" class="form-card">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" class="btn btn-primary btn-block">
+        {% if is_edit %}Guardar Cambios{% else %}Guardar Ruta{% endif %}
+    </button>
+</form>
+<a href="{% url 'fcns_logistics:dashboard' %}" class="back-link">← Volver al Dashboard</a>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends 'fcns_logistics/base.html' %}
+
+{% block title %}Acceso Denegado - FCNS{% endblock %}
+{% block container_class %}container-narrow{% endblock %}
+
+{% block content %}
+<div style="text-align: center; padding: 10px 0;">
+    <h1 style="color: #c0392b;">Acceso Denegado (403)</h1>
+    <p style="display: inline-block; background: #fdedec; color: #922b21; padding: 5px 14px; border-radius: 15px; font-size: 13px;">
+        Usuario: {{ user.username }} · Rol: {{ user.get_role_display }}
+    </p>
+    <p style="margin: 18px 0;">{{ mensaje }}</p>
+    <a href="{% url 'fcns_logistics:dashboard' %}" class="btn">Volver al Dashboard</a>
+</div>
+{% endblock %}

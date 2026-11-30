@@ -1,0 +1,102 @@
+{% extends 'fcns_logistics/base.html' %}
+
+{% block title %}Total de Gastos - FCNS{% endblock %}
+
+{% block extra_css %}
+<style>
+    .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 16px;
+        margin-bottom: 24px;
+    }
+    .summary-card {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-left: 5px solid #27ae60;
+        border-radius: 6px;
+        padding: 18px;
+    }
+    .summary-card.count { border-left-color: #2980b9; }
+    .summary-label { font-size: 12px; text-transform: uppercase; color: #64748b; font-weight: bold; margin: 0 0 6px 0; }
+    .summary-number { font-size: 28px; font-weight: bold; margin: 0; color: #1e7e48; }
+    .summary-card.count .summary-number { color: #2c3e50; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 20px;">
+    <h1 style="margin: 0;">Total de Gastos</h1>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <a href="{% url 'fcns_logistics:add_expense' %}" class="btn btn-success">+ Registrar Gasto</a>
+        <a href="{% url 'fcns_logistics:dashboard' %}" class="btn btn-secondary">← Volver al Dashboard</a>
+    </div>
+</div>
+
+<div class="summary-grid">
+    <div class="summary-card">
+        <p class="summary-label">Monto Total Acumulado</p>
+        <p class="summary-number">${{ total_amount }}</p>
+    </div>
+    <div class="summary-card count">
+        <p class="summary-label">Cantidad de Gastos Registrados</p>
+        <p class="summary-number">{{ total_count }}</p>
+    </div>
+</div>
+
+<h2>Desglose por Categoría</h2>
+{% if por_categoria %}
+    <div class="table-responsive" style="margin-bottom: 28px;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Categoría</th>
+                    <th>Cantidad de Registros</th>
+                    <th>Subtotal</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in por_categoria %}
+                <tr>
+                    <td><strong>{{ item.category }}</strong></td>
+                    <td>{{ item.cantidad }}</td>
+                    <td>${{ item.total }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% else %}
+    <p>No hay gastos registrados todavía.</p>
+{% endif %}
+
+<h2>Historial Completo de Gastos</h2>
+{% if expenses %}
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Ruta</th>
+                    <th>Camión</th>
+                    <th>Categoría</th>
+                    <th>Descripción</th>
+                    <th>Monto</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for exp in expenses %}
+                <tr>
+                    <td><strong>{{ exp.route }}</strong></td>
+                    <td>{{ exp.route.truck.license_plate }}</td>
+                    <td>{{ exp.get_category_display }}</td>
+                    <td>{{ exp.description|default:"Sin descripción" }}</td>
+                    <td><strong>${{ exp.amount }}</strong></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% else %}
+    <p>Aún no se han registrado gastos.</p>
+{% endif %}
+{% endblock %}

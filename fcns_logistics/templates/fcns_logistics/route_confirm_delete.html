@@ -1,0 +1,18 @@
+{% extends 'fcns_logistics/base.html' %}
+
+{% block title %}Eliminar Ruta - FCNS{% endblock %}
+{% block container_class %}container-narrow{% endblock %}
+
+{% block content %}
+<h1 style="color: #c0392b;">¿Eliminar esta ruta?</h1>
+<p><strong>Origen:</strong> {{ route.origin }}</p>
+<p><strong>Destino:</strong> {{ route.destination }}</p>
+<p><strong>Camión:</strong> {{ route.truck.license_plate }}</p>
+<p>Esta acción eliminará la ruta de forma permanente y no se puede deshacer.</p>
+
+<form method="post" style="margin-top: 20px; display: flex; gap: 10px; flex-wrap: wrap;">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger">Sí, eliminar ruta</button>
+    <a href="{% url 'fcns_logistics:dashboard' %}" class="btn btn-secondary">Cancelar</a>
+</form>
+{% endblock %}
