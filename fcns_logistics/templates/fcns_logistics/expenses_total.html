@@ -1,102 +1,83 @@
 {% extends 'fcns_logistics/base.html' %}
 
-{% block title %}Total de Gastos - FCNS{% endblock %}
-
-{% block extra_css %}
-<style>
-    .summary-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-        gap: 16px;
-        margin-bottom: 24px;
-    }
-    .summary-card {
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-left: 5px solid #27ae60;
-        border-radius: 6px;
-        padding: 18px;
-    }
-    .summary-card.count { border-left-color: #2980b9; }
-    .summary-label { font-size: 12px; text-transform: uppercase; color: #64748b; font-weight: bold; margin: 0 0 6px 0; }
-    .summary-number { font-size: 28px; font-weight: bold; margin: 0; color: #1e7e48; }
-    .summary-card.count .summary-number { color: #2c3e50; }
-</style>
-{% endblock %}
+{% block title %}Total de Gastos - FCNS Logistics{% endblock %}
 
 {% block content %}
-<div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 20px;">
-    <h1 style="margin: 0;">Total de Gastos</h1>
-    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-        <a href="{% url 'fcns_logistics:add_expense' %}" class="btn btn-success">+ Registrar Gasto</a>
-        <a href="{% url 'fcns_logistics:dashboard' %}" class="btn btn-secondary">← Volver al Dashboard</a>
+<h1>Resumen y Total de Gastos</h1>
+
+<div style="display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 20px;">
+    <div style="background: #f8fafc; border: 1px solid #e2e8f0; padding: 14px 18px; border-radius: 6px;">
+        <strong>Registros:</strong> {{ total_count }}
+    </div>
+    <div style="background: #f8fafc; border: 1px solid #e2e8f0; padding: 14px 18px; border-radius: 6px;">
+        <strong>Subtotal General:</strong> ${{ subtotal_general }}
+    </div>
+    <div style="background: #e8f8f0; border: 1px solid #27ae60; padding: 14px 18px; border-radius: 6px;">
+        <strong>Total de Gastos:</strong> ${{ total_general }}
     </div>
 </div>
 
-<div class="summary-grid">
-    <div class="summary-card">
-        <p class="summary-label">Monto Total Acumulado</p>
-        <p class="summary-number">${{ total_amount }}</p>
-    </div>
-    <div class="summary-card count">
-        <p class="summary-label">Cantidad de Gastos Registrados</p>
-        <p class="summary-number">{{ total_count }}</p>
-    </div>
-</div>
-
-<h2>Desglose por Categoría</h2>
-{% if por_categoria %}
-    <div class="table-responsive" style="margin-bottom: 28px;">
-        <table>
-            <thead>
-                <tr>
-                    <th>Categoría</th>
-                    <th>Cantidad de Registros</th>
-                    <th>Subtotal</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for item in por_categoria %}
-                <tr>
-                    <td><strong>{{ item.category }}</strong></td>
-                    <td>{{ item.cantidad }}</td>
-                    <td>${{ item.total }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-{% else %}
-    <p>No hay gastos registrados todavía.</p>
-{% endif %}
-
-<h2>Historial Completo de Gastos</h2>
-{% if expenses %}
+{% if expenses_items %}
     <div class="table-responsive">
         <table>
             <thead>
                 <tr>
                     <th>Ruta</th>
-                    <th>Camión</th>
                     <th>Categoría</th>
                     <th>Descripción</th>
-                    <th>Monto</th>
+                    <th>Subtotal</th>
+                    <th>Acción</th>
                 </tr>
             </thead>
             <tbody>
-                {% for exp in expenses %}
+                {% for item in expenses_items %}
                 <tr>
-                    <td><strong>{{ exp.route }}</strong></td>
-                    <td>{{ exp.route.truck.license_plate }}</td>
-                    <td>{{ exp.get_category_display }}</td>
-                    <td>{{ exp.description|default:"Sin descripción" }}</td>
-                    <td><strong>${{ exp.amount }}</strong></td>
+                    <td>{{ item.obj.route.origin }} → {{ item.obj.route.destination }}</td>
+                    <td>{{ item.obj.get_category_display|default:item.obj.category }}</td>
+                    <td>{{ item.obj.description|default:"-" }}</td>
+                    <td><strong>${{ item.subtotal }}</strong></td>
+                    <td>
+                        <a href="{% url 'fcns_logistics:delete_expense' item.obj.id %}" class="btn btn-danger btn-sm">
+                            Eliminar
+                        </a>
+                    </td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
 {% else %}
-    <p>Aún no se han registrado gastos.</p>
+    <p>No hay gastos registrados.</p>
 {% endif %}
+
+{% if por_categoria %}
+<div style="margin-top: 24px;">
+    <h2>Subtotal por Categoría</h2>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Categoría</th>
+                    <th>Cantidad</th>
+                    <th>Subtotal</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cat in por_categoria %}
+                <tr>
+                    <td>{{ cat.category }}</td>
+                    <td>{{ cat.cantidad }}</td>
+                    <td><strong>${{ cat.total }}</strong></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<div style="margin-top: 18px;">
+    <a href="{% url 'fcns_logistics:add_expense' %}" class="btn btn-success">+ Registrar Gasto</a>
+    <a href="{% url 'fcns_logistics:dashboard' %}" class="back-link" style="margin-left: 12px;">← Volver al Dashboard</a>
+</div>
 {% endblock %}

@@ -108,26 +108,78 @@ def add_expense_view(request):
 @login_required
 def expenses_total_view(request):
     if _es_superusuario(request.user):
-        expenses = Expense.objects.all().select_related('route', 'route__truck')
+        expenses_qs = Expense.objects.all().select_related('route', 'route__truck', 'route__driver')
     else:
-        expenses = Expense.objects.filter(route__driver=request.user).select_related('route', 'route__truck')
+        expenses_qs = Expense.objects.filter(route__driver=request.user).select_related(
+            'route', 'route__truck', 'route__driver'
+        )
 
-    total_amount = expenses.aggregate(total=Sum('amount'))['total'] or 0
-    total_count = expenses.count()
+    expenses_list = []
+    subtotal_general = 0
+
+    for expense in expenses_qs:
+        unit_price = getattr(expense, 'unit_amount', None)
+        quantity = getattr(expense, 'quantity', None)
+
+        if unit_price is not None and quantity is not None:
+            subtotal = unit_price * quantity
+        else:
+            subtotal = expense.amount or 0
+
+        subtotal_general += subtotal
+        expenses_list.append({
+            'obj': expense,
+            'unit_price': unit_price,
+            'quantity': quantity,
+            'subtotal': subtotal,
+        })
+
+    total_general = subtotal_general
+    total_count = len(expenses_list)
 
     por_categoria = (
-        expenses.values('category')
+        expenses_qs.values('category')
         .annotate(total=Sum('amount'), cantidad=Count('id'))
         .order_by('-total')
     )
 
     context = {
-        'expenses': expenses,
-        'total_amount': total_amount,
+        'expenses_items': expenses_list,
+        'expenses': expenses_qs,
+        'subtotal_general': subtotal_general,
+        'total_general': total_general,
+        'total_amount': total_general,
         'total_count': total_count,
         'por_categoria': por_categoria,
     }
     return render(request, 'fcns_logistics/expenses_total.html', context)
+
+
+@login_required
+def delete_expense_view(request, pk):
+    expense = get_object_or_404(Expense, pk=pk)
+
+    if not _es_superusuario(request.user) and expense.route.driver != request.user:
+        return _denegar_acceso(
+            request,
+            "No tienes permiso para eliminar un gasto que no pertenece a tus rutas.",
+        )
+
+    if request.method == 'POST':
+        monto = expense.amount
+        categoria = (
+            expense.get_category_display()
+            if hasattr(expense, 'get_category_display')
+            else expense.category
+        )
+        expense.delete()
+        messages.warning(
+            request,
+            f"Gasto eliminado ({categoria} - ${monto}). Los totales se han actualizado.",
+        )
+        return redirect('fcns_logistics:expenses_total')
+
+    return render(request, 'fcns_logistics/expense_confirm_delete.html', {'expense': expense})
 
 
 @login_required
