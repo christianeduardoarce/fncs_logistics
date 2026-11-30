@@ -13,11 +13,6 @@
             color: #2c3e50;
             line-height: 1.5;
         }
-<<<<<<< HEAD
-=======
-
-        /* Barra de navegación */
->>>>>>> 713ae3e0b23fce761de62213715f60ea660e2575
         .navbar {
             background-color: #2c3e50;
             color: #fff;
@@ -53,11 +48,6 @@
         .navbar-links a:hover {
             background-color: #34495e;
         }
-<<<<<<< HEAD
-=======
-
-        /* Contenedor principal */
->>>>>>> 713ae3e0b23fce761de62213715f60ea660e2575
         .container {
             max-width: 1080px;
             margin: 28px auto;
@@ -69,11 +59,6 @@
         .container-narrow {
             max-width: 540px;
         }
-<<<<<<< HEAD
-=======
-
-        /* Alertas / Mensajes de confirmación */
->>>>>>> 713ae3e0b23fce761de62213715f60ea660e2575
         .messages { margin-bottom: 20px; }
         .alert {
             padding: 12px 16px;
@@ -99,11 +84,6 @@
             color: #922b21;
             border-left-color: #e74c3c;
         }
-<<<<<<< HEAD
-=======
-
-        /* Botones consistentes */
->>>>>>> 713ae3e0b23fce761de62213715f60ea660e2575
         .btn {
             display: inline-block;
             padding: 10px 16px;
@@ -126,11 +106,6 @@
         .btn-secondary { background: #7f8c8d; }
         .btn-sm { padding: 6px 10px; font-size: 13px; }
         .btn-block { width: 100%; text-align: center; }
-<<<<<<< HEAD
-=======
-
-        /* Formularios organizados */
->>>>>>> 713ae3e0b23fce761de62213715f60ea660e2575
         .form-card p { margin-bottom: 16px; }
         .form-card label {
             display: block;
@@ -161,11 +136,12 @@
             padding-left: 18px;
             margin: 4px 0 8px 0;
         }
-<<<<<<< HEAD
-=======
-
-        /* Tablas responsivas */
->>>>>>> 713ae3e0b23fce761de62213715f60ea660e2575
+        .helptext {
+            display: block;
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 4px;
+        }
         .table-responsive {
             width: 100%;
             overflow-x: auto;
@@ -187,10 +163,6 @@
             color: #fff;
         }
         tr:nth-child(even) { background-color: #f8fafc; }
-<<<<<<< HEAD
-=======
-
->>>>>>> 713ae3e0b23fce761de62213715f60ea660e2575
         .back-link {
             display: inline-block;
             margin-top: 16px;
@@ -200,11 +172,6 @@
             font-size: 14px;
         }
         .back-link:hover { text-decoration: underline; }
-<<<<<<< HEAD
-=======
-
-        /* Adaptabilidad a móviles */
->>>>>>> 713ae3e0b23fce761de62213715f60ea660e2575
         @media (max-width: 640px) {
             .navbar { padding: 12px 16px; }
             .container { margin: 14px; padding: 18px; }
@@ -222,12 +189,10 @@
         <div class="navbar-links">
             <a href="{% url 'fcns_logistics:dashboard' %}">Inicio</a>
             <a href="{% url 'fcns_logistics:add_expense' %}">Registrar Gasto</a>
-<<<<<<< HEAD
             <a href="{% url 'fcns_logistics:expenses_total' %}">Total de Gastos</a>
-=======
->>>>>>> 713ae3e0b23fce761de62213715f60ea660e2575
-            {% if user.role == 'ADMIN' or user.is_superuser %}
+            {% if user.is_superuser %}
                 <a href="{% url 'fcns_logistics:create_route' %}">Nueva Ruta</a>
+                <a href="{% url 'fcns_logistics:signup' %}">Crear Cuenta</a>
                 <a href="/admin/">Panel Admin</a>
             {% endif %}
             <form action="{% url 'fcns_logistics:logout' %}" method="post" style="margin: 0;">

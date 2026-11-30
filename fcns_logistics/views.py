@@ -1,22 +1,18 @@
 from django.contrib import messages
-from django.contrib.auth import get_user_model
+from django.contrib.auth import get_user_model, login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView, LogoutView
-<<<<<<< HEAD
 from django.db.models import Count, Sum
-=======
-from django.db.models import Sum
->>>>>>> 713ae3e0b23fce761de62213715f60ea660e2575
 from django.shortcuts import get_object_or_404, redirect, render
 
-from .forms import ExpenseForm, RouteForm
+from .forms import ExpenseForm, RouteForm, SignUpForm
 from .models import Expense, Route, Truck
 
 User = get_user_model()
 
 
-def _es_admin(user):
-    return getattr(user, 'role', None) == 'ADMIN' or user.is_superuser
+def _es_superusuario(user):
+    return bool(user.is_authenticated and user.is_superuser)
 
 
 def _denegar_acceso(request, mensaje):
@@ -37,14 +33,39 @@ class CustomLogoutView(LogoutView):
     next_page = 'fcns_logistics:login'
 
 
+def signup_view(request):
+    if request.method == 'POST':
+        form = SignUpForm(request.POST)
+        if form.is_valid():
+            new_user = form.save()
+            if not request.user.is_authenticated:
+                login(request, new_user)
+                messages.success(
+                    request,
+                    f"Cuenta creada para '{new_user.username}'. Bienvenido.",
+                )
+            else:
+                messages.success(
+                    request,
+                    f"Cuenta '{new_user.username}' creada correctamente.",
+                )
+            return redirect('fcns_logistics:dashboard')
+    else:
+        form = SignUpForm()
+
+    return render(request, 'fcns_logistics/signup.html', {'form': form})
+
+
 @login_required
 def dashboard_view(request):
-    if getattr(request.user, 'role', None) == 'DRIVER':
-        routes = Route.objects.filter(driver=request.user)
-        expenses = Expense.objects.filter(route__driver=request.user)
-    else:
+    es_super = _es_superusuario(request.user)
+
+    if es_super:
         routes = Route.objects.all()
         expenses = Expense.objects.all()
+    else:
+        routes = Route.objects.filter(driver=request.user)
+        expenses = Expense.objects.filter(route__driver=request.user)
 
     total_routes = routes.count()
     total_expenses_count = expenses.count()
@@ -54,6 +75,7 @@ def dashboard_view(request):
 
     context = {
         'routes': routes,
+        'es_superusuario': es_super,
         'total_routes': total_routes,
         'total_expenses_count': total_expenses_count,
         'total_expenses_amount': total_expenses_amount,
@@ -69,34 +91,26 @@ def add_expense_view(request):
         form = ExpenseForm(request.POST, user=request.user)
         if form.is_valid():
             expense = form.save(commit=False)
-            if (
-                getattr(request.user, 'role', None) == 'DRIVER'
-                and expense.route.driver != request.user
-            ):
+            if not _es_superusuario(request.user) and expense.route.driver != request.user:
                 return _denegar_acceso(
                     request,
-                    "No puedes registrar gastos en una ruta asignada a otro conductor.",
+                    "No puedes registrar gastos en una ruta que no te pertenece.",
                 )
             expense.save()
             messages.success(request, "Gasto registrado correctamente.")
-<<<<<<< HEAD
             return redirect('fcns_logistics:expenses_total')
-=======
-            return redirect('fcns_logistics:dashboard')
->>>>>>> 713ae3e0b23fce761de62213715f60ea660e2575
     else:
         form = ExpenseForm(user=request.user)
 
     return render(request, 'fcns_logistics/add_expense.html', {'form': form})
 
 
-<<<<<<< HEAD
 @login_required
 def expenses_total_view(request):
-    if getattr(request.user, 'role', None) == 'DRIVER':
-        expenses = Expense.objects.filter(route__driver=request.user).select_related('route', 'route__truck')
-    else:
+    if _es_superusuario(request.user):
         expenses = Expense.objects.all().select_related('route', 'route__truck')
+    else:
+        expenses = Expense.objects.filter(route__driver=request.user).select_related('route', 'route__truck')
 
     total_amount = expenses.aggregate(total=Sum('amount'))['total'] or 0
     total_count = expenses.count()
@@ -116,15 +130,13 @@ def expenses_total_view(request):
     return render(request, 'fcns_logistics/expenses_total.html', context)
 
 
-=======
->>>>>>> 713ae3e0b23fce761de62213715f60ea660e2575
 @login_required
 def route_detail_view(request, pk):
     route = get_object_or_404(Route, pk=pk)
-    if getattr(request.user, 'role', None) == 'DRIVER' and route.driver != request.user:
+    if not _es_superusuario(request.user) and route.driver != request.user:
         return _denegar_acceso(
             request,
-            "No tienes permiso para consultar una ruta asignada a otro conductor.",
+            "No tienes permiso para ver esta ruta.",
         )
 
     expenses = Expense.objects.filter(route=route)
@@ -137,16 +149,17 @@ def route_detail_view(request, pk):
             'route': route,
             'expenses': expenses,
             'total_expenses': total_expenses,
+            'es_superusuario': _es_superusuario(request.user),
         },
     )
 
 
 @login_required
 def create_route_view(request):
-    if not _es_admin(request.user):
+    if not _es_superusuario(request.user):
         return _denegar_acceso(
             request,
-            "Solo los administradores pueden crear nuevas rutas.",
+            "Solo el superusuario puede crear nuevas rutas.",
         )
 
     if request.method == 'POST':
@@ -166,10 +179,10 @@ def create_route_view(request):
 
 @login_required
 def edit_route_view(request, pk):
-    if not _es_admin(request.user):
+    if not _es_superusuario(request.user):
         return _denegar_acceso(
             request,
-            "Solo los administradores pueden editar rutas existentes.",
+            "Solo el superusuario puede editar rutas.",
         )
 
     route = get_object_or_404(Route, pk=pk)
@@ -194,10 +207,10 @@ def edit_route_view(request, pk):
 
 @login_required
 def delete_route_view(request, pk):
-    if not _es_admin(request.user):
+    if not _es_superusuario(request.user):
         return _denegar_acceso(
             request,
-            "Solo los administradores pueden eliminar rutas.",
+            "Solo el superusuario puede eliminar rutas.",
         )
 
     route = get_object_or_404(Route, pk=pk)

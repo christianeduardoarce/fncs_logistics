@@ -1,6 +1,6 @@
 {% extends 'fcns_logistics/base.html' %}
 
-{% block title %}Dashboard Administrativo - FCNS{% endblock %}
+{% block title %}Dashboard - FCNS{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -50,23 +50,24 @@
 
 {% block content %}
 <div class="header-bar">
-    <h1>Dashboard Administrativo</h1>
+    <h1>{% if es_superusuario %}Dashboard de Superusuario{% else %}Mis Rutas y Gastos{% endif %}</h1>
     <div class="user-badge">
-        <strong>{{ user.username }}</strong> · {{ user.get_role_display }}
+        <strong>{{ user.username }}</strong> · {% if es_superusuario %}Superusuario{% else %}Usuario{% endif %}
     </div>
 </div>
 
 <div class="cards-grid">
     <div class="card routes">
-        <p class="card-title">Rutas Registradas</p>
+        <p class="card-title">{% if es_superusuario %}Rutas Registradas{% else %}Mis Rutas{% endif %}</p>
         <p class="card-value">{{ total_routes }}</p>
-        <p class="card-sub">Total en sistema</p>
+        <p class="card-sub">{% if es_superusuario %}Todas las rutas del sistema{% else %}Asignadas a tu sesión{% endif %}</p>
     </div>
     <div class="card expenses">
         <p class="card-title">Gastos Registrados</p>
         <p class="card-value">{{ total_expenses_count }}</p>
         <p class="card-sub">Monto total: ${{ total_expenses_amount }}</p>
     </div>
+    {% if es_superusuario %}
     <div class="card trucks">
         <p class="card-title">Camiones (Flota)</p>
         <p class="card-value">{{ total_trucks }}</p>
@@ -75,33 +76,25 @@
     <div class="card drivers">
         <p class="card-title">Conductores</p>
         <p class="card-value">{{ total_drivers }}</p>
-        <p class="card-sub">Choferes activos</p>
+        <p class="card-sub">Usuarios con rol conductor</p>
     </div>
+    {% endif %}
 </div>
 
 <div class="modules-section">
-    <h2>Módulos de Administración</h2>
+    <h2>Acciones</h2>
     <div class="modules-grid">
         <a href="{% url 'fcns_logistics:add_expense' %}" class="btn btn-success">+ Registrar Gasto</a>
-<<<<<<< HEAD
         <a href="{% url 'fcns_logistics:expenses_total' %}" class="btn btn-secondary">Ver Total de Gastos</a>
-        {% if user.role == 'ADMIN' or user.is_superuser %}
+        {% if es_superusuario %}
             <a href="{% url 'fcns_logistics:create_route' %}" class="btn btn-primary">+ Nueva Ruta</a>
-            <a href="/admin/fcns_logistics/truck/" class="btn btn-warning">Gestionar Camiones</a>
-            <a href="/admin/fcns_logistics/user/" class="btn btn-purple">Gestionar Usuarios</a>
-=======
-        {% if user.role == 'ADMIN' or user.is_superuser %}
-            <a href="{% url 'fcns_logistics:create_route' %}" class="btn btn-primary">+ Nueva Ruta</a>
-            <a href="/admin/fcns_logistics/truck/" class="btn btn-warning">Gestionar Camiones</a>
-            <a href="/admin/fcns_logistics/customuser/" class="btn btn-purple">Gestionar Usuarios</a>
->>>>>>> 713ae3e0b23fce761de62213715f60ea660e2575
-            <a href="/admin/" class="btn">Administración General</a>
+            <a href="/admin/" class="btn">Panel Admin</a>
         {% endif %}
     </div>
 </div>
 
 <div>
-    <h2>Rutas Registradas</h2>
+    <h2>{% if es_superusuario %}Rutas Registradas{% else %}Rutas de Tu Sesión{% endif %}</h2>
     {% if routes %}
         <div class="table-responsive">
             <table>
@@ -127,7 +120,7 @@
                         <td>{{ route.departure_date }}</td>
                         <td class="actions-cell">
                             <a href="{% url 'fcns_logistics:route_detail' route.id %}" class="btn btn-sm">Detalle</a>
-                            {% if user.role == 'ADMIN' or user.is_superuser %}
+                            {% if es_superusuario %}
                                 <a href="{% url 'fcns_logistics:edit_route' route.id %}" class="btn btn-primary btn-sm">Editar</a>
                                 <a href="{% url 'fcns_logistics:delete_route' route.id %}" class="btn btn-danger btn-sm">Eliminar</a>
                             {% endif %}
@@ -138,7 +131,7 @@
             </table>
         </div>
     {% else %}
-        <p>No hay rutas registradas por el momento.</p>
+        <p>No hay rutas asignadas a esta sesión por el momento.</p>
     {% endif %}
 </div>
 {% endblock %}
