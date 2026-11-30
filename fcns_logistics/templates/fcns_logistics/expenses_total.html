@@ -2,21 +2,105 @@
 
 {% block title %}Total de Gastos - FCNS Logistics{% endblock %}
 
-{% block content %}
-<h1>Resumen y Total de Gastos</h1>
+{% block extra_css %}
+<style>
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        border-bottom: 1px solid var(--border-color);
+        padding-bottom: 16px;
+        margin-bottom: 22px;
+    }
 
-<div style="display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 20px;">
-    <div style="background: #f8fafc; border: 1px solid #e2e8f0; padding: 14px 18px; border-radius: 6px;">
-        <strong>Registros:</strong> {{ total_count }}
+    .page-header h1 {
+        margin: 0;
+        font-size: 24px;
+        font-weight: 700;
+    }
+
+    .summary-strip {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 14px;
+        margin-bottom: 26px;
+    }
+
+    .summary-box {
+        background: var(--bg-subtle);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        padding: 16px 18px;
+    }
+
+    .summary-box.total-highlight {
+        background: #f0fdf4;
+        border-color: #86efac;
+    }
+
+    .summary-label {
+        font-size: 11.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--text-muted);
+        margin: 0 0 6px 0;
+    }
+
+    .summary-value {
+        font-size: 24px;
+        font-weight: 700;
+        color: var(--text-main);
+        margin: 0;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .summary-box.total-highlight .summary-value {
+        color: var(--success);
+    }
+
+    .cat-pill {
+        display: inline-block;
+        padding: 3px 9px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 600;
+        background: #e0f2fe;
+        color: #0369a1;
+    }
+
+    .section-block {
+        margin-top: 28px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Resumen y Total de Gastos</h1>
     </div>
-    <div style="background: #f8fafc; border: 1px solid #e2e8f0; padding: 14px 18px; border-radius: 6px;">
-        <strong>Subtotal General:</strong> ${{ subtotal_general }}
+    <a href="{% url 'fcns_logistics:add_expense' %}" class="btn btn-success">+ Registrar Gasto</a>
+</div>
+
+<div class="summary-strip">
+    <div class="summary-box">
+        <p class="summary-label">Gastos Registrados</p>
+        <p class="summary-value">{{ total_count }}</p>
     </div>
-    <div style="background: #e8f8f0; border: 1px solid #27ae60; padding: 14px 18px; border-radius: 6px;">
-        <strong>Total de Gastos:</strong> ${{ total_general }}
+    <div class="summary-box">
+        <p class="summary-label">Subtotal General</p>
+        <p class="summary-value">${{ subtotal_general }}</p>
+    </div>
+    <div class="summary-box total-highlight">
+        <p class="summary-label">Total General</p>
+        <p class="summary-value">${{ total_general }}</p>
     </div>
 </div>
 
+<h2>Detalle de Gastos</h2>
 {% if expenses_items %}
     <div class="table-responsive">
         <table>
@@ -25,18 +109,18 @@
                     <th>Ruta</th>
                     <th>Categoría</th>
                     <th>Descripción</th>
-                    <th>Subtotal</th>
-                    <th>Acción</th>
+                    <th class="num">Subtotal</th>
+                    <th style="text-align: center;">Acción</th>
                 </tr>
             </thead>
             <tbody>
                 {% for item in expenses_items %}
                 <tr>
-                    <td>{{ item.obj.route.origin }} → {{ item.obj.route.destination }}</td>
-                    <td>{{ item.obj.get_category_display|default:item.obj.category }}</td>
-                    <td>{{ item.obj.description|default:"-" }}</td>
-                    <td><strong>${{ item.subtotal }}</strong></td>
-                    <td>
+                    <td><strong>{{ item.obj.route.origin }} → {{ item.obj.route.destination }}</strong></td>
+                    <td><span class="cat-pill">{{ item.obj.get_category_display|default:item.obj.category }}</span></td>
+                    <td>{{ item.obj.description|default:"Sin descripción" }}</td>
+                    <td class="num"><strong>${{ item.subtotal }}</strong></td>
+                    <td style="text-align: center;">
                         <a href="{% url 'fcns_logistics:delete_expense' item.obj.id %}" class="btn btn-danger btn-sm">
                             Eliminar
                         </a>
@@ -47,27 +131,27 @@
         </table>
     </div>
 {% else %}
-    <p>No hay gastos registrados.</p>
+    <p style="color: var(--text-muted);">No hay gastos registrados todavía.</p>
 {% endif %}
 
 {% if por_categoria %}
-<div style="margin-top: 24px;">
-    <h2>Subtotal por Categoría</h2>
+<div class="section-block">
+    <h2>Desglose por Categoría</h2>
     <div class="table-responsive">
         <table>
             <thead>
                 <tr>
                     <th>Categoría</th>
-                    <th>Cantidad</th>
-                    <th>Subtotal</th>
+                    <th class="num">Cantidad</th>
+                    <th class="num">Subtotal</th>
                 </tr>
             </thead>
             <tbody>
                 {% for cat in por_categoria %}
                 <tr>
-                    <td>{{ cat.category }}</td>
-                    <td>{{ cat.cantidad }}</td>
-                    <td><strong>${{ cat.total }}</strong></td>
+                    <td><span class="cat-pill">{{ cat.category }}</span></td>
+                    <td class="num">{{ cat.cantidad }}</td>
+                    <td class="num"><strong>${{ cat.total }}</strong></td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -76,8 +160,7 @@
 </div>
 {% endif %}
 
-<div style="margin-top: 18px;">
-    <a href="{% url 'fcns_logistics:add_expense' %}" class="btn btn-success">+ Registrar Gasto</a>
-    <a href="{% url 'fcns_logistics:dashboard' %}" class="back-link" style="margin-left: 12px;">← Volver al Dashboard</a>
+<div class="section-block">
+    <a href="{% url 'fcns_logistics:dashboard' %}" class="back-link">← Volver al Dashboard</a>
 </div>
 {% endblock %}

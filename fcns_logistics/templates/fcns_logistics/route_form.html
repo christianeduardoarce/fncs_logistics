@@ -1,16 +1,32 @@
 {% extends 'fcns_logistics/base.html' %}
 
-{% block title %}{% if is_edit %}Editar Ruta{% else %}Nueva Ruta{% endif %} - FCNS{% endblock %}
+{% block title %}{% if is_edit %}Editar Ruta{% else %}Nueva Ruta{% endif %} - FCNS Logistics{% endblock %}
 {% block container_class %}container-narrow{% endblock %}
 
 {% block content %}
-<h1>{% if is_edit %}Editar Ruta{% else %}Crear Nueva Ruta{% endif %}</h1>
+<div style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px; margin-bottom: 20px;">
+    <h1 style="margin: 0 0 4px 0; font-size: 22px;">
+        {% if is_edit %}Editar Ruta{% else %}Registrar Nueva Ruta{% endif %}
+    </h1>
+    <p style="margin: 0; color: var(--text-muted); font-size: 13.5px;">
+        {% if is_edit %}
+            Actualiza los datos operativos de la ruta seleccionada.
+        {% else %}
+            Asigna camión, conductor y fecha de salida para la nueva ruta.
+        {% endif %}
+    </p>
+</div>
+
 <form method="post" class="form-card">
     {% csrf_token %}
+    {{ form.non_field_errors }}
     {{ form.as_p }}
-    <button type="submit" class="btn btn-primary btn-block">
-        {% if is_edit %}Guardar Cambios{% else %}Guardar Ruta{% endif %}
+    <button type="submit" class="btn btn-primary btn-block" style="margin-top: 8px; padding: 11px 16px;">
+        {% if is_edit %}Guardar Cambios{% else %}Crear Ruta{% endif %}
     </button>
 </form>
-<a href="{% url 'fcns_logistics:dashboard' %}" class="back-link">← Volver al Dashboard</a>
+
+<div style="margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border-color);">
+    <a href="{% url 'fcns_logistics:dashboard' %}" class="back-link">← Volver al Dashboard</a>
+</div>
 {% endblock %}

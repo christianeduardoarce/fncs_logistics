@@ -1,43 +1,127 @@
 {% extends 'fcns_logistics/base.html' %}
 
-{% block title %}Detalle de Ruta - FCNS{% endblock %}
+{% block title %}Detalle de Ruta - FCNS Logistics{% endblock %}
 
 {% block extra_css %}
 <style>
-    .detail-box {
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-radius: 6px;
-        padding: 18px;
+    .detail-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 14px;
+        border-bottom: 1px solid var(--border-color);
+        padding-bottom: 18px;
         margin-bottom: 24px;
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-        gap: 12px;
     }
-    .total-banner {
-        margin-top: 16px;
-        padding: 14px 18px;
-        background: #e8f8f0;
-        border-left: 5px solid #27ae60;
-        border-radius: 5px;
+
+    .detail-header h1 {
+        margin: 0 0 4px 0;
+        font-size: 24px;
+        font-weight: 700;
+    }
+
+    .detail-sub {
+        margin: 0;
+        font-size: 13.5px;
+        color: var(--text-muted);
+    }
+
+    .info-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 14px;
+        margin-bottom: 26px;
+    }
+
+    .info-box {
+        background: var(--bg-subtle);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        padding: 15px 18px;
+    }
+
+    .info-box.total-box {
+        background: #f0fdf4;
+        border-color: #86efac;
+    }
+
+    .info-label {
+        font-size: 11.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--text-muted);
+        margin: 0 0 6px 0;
+    }
+
+    .info-value {
         font-size: 16px;
-        font-weight: bold;
-        color: #1e7e48;
+        font-weight: 700;
+        color: var(--text-main);
+        margin: 0;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .info-box.total-box .info-value {
+        color: var(--success);
+        font-size: 20px;
+    }
+
+    .cat-pill {
+        display: inline-block;
+        padding: 3px 9px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 600;
+        background: #e0f2fe;
+        color: #0369a1;
+    }
+
+    .action-group {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
     }
 </style>
 {% endblock %}
 
 {% block content %}
-<h1>Detalle de Ruta: {{ route.origin }} → {{ route.destination }}</h1>
-
-<div class="detail-box">
-    <div><strong>Camión:</strong> {{ route.truck.license_plate }}</div>
-    <div><strong>Conductor:</strong> {{ route.driver.username }}</div>
-    <div><strong>Estado:</strong> {{ route.get_status_display }}</div>
-    <div><strong>Fecha de Salida:</strong> {{ route.departure_date }}</div>
+<div class="detail-header">
+    <div>
+        <h1>{{ route.origin }} → {{ route.destination }}</h1>
+        <p class="detail-sub">Información de la ruta y gastos asociados</p>
+    </div>
+    <div class="action-group">
+        <a href="{% url 'fcns_logistics:add_expense' %}" class="btn btn-success btn-sm">+ Registrar Gasto</a>
+        {% if es_superusuario %}
+            <a href="{% url 'fcns_logistics:edit_route' route.id %}" class="btn btn-primary btn-sm">Editar Ruta</a>
+            <a href="{% url 'fcns_logistics:delete_route' route.id %}" class="btn btn-danger btn-sm">Eliminar Ruta</a>
+        {% endif %}
+    </div>
 </div>
 
-<h2>Gastos Asociados a esta Ruta</h2>
+<div class="info-grid">
+    <div class="info-box">
+        <p class="info-label">Camión Asignado</p>
+        <p class="info-value">{{ route.truck.license_plate }}</p>
+    </div>
+    <div class="info-box">
+        <p class="info-label">Conductor</p>
+        <p class="info-value">{{ route.driver.username }}</p>
+    </div>
+    <div class="info-box">
+        <p class="info-label">Estado / Fecha</p>
+        <p class="info-value">{{ route.get_status_display }} · {{ route.departure_date }}</p>
+    </div>
+    <div class="info-box total-box">
+        <p class="info-label">Total Gastos en Ruta</p>
+        <p class="info-value">${{ total_expenses }}</p>
+    </div>
+</div>
+
+<h2>Gastos Registrados en esta Ruta</h2>
 {% if expenses %}
     <div class="table-responsive">
         <table>
@@ -45,30 +129,31 @@
                 <tr>
                     <th>Categoría</th>
                     <th>Descripción</th>
-                    <th>Monto</th>
+                    <th class="num">Monto</th>
+                    <th style="text-align: center;">Acción</th>
                 </tr>
             </thead>
             <tbody>
                 {% for expense in expenses %}
                 <tr>
-                    <td>{{ expense.get_category_display }}</td>
+                    <td><span class="cat-pill">{{ expense.get_category_display|default:expense.category }}</span></td>
                     <td>{{ expense.description|default:"Sin descripción" }}</td>
-                    <td>${{ expense.amount }}</td>
+                    <td class="num"><strong>${{ expense.amount }}</strong></td>
+                    <td style="text-align: center;">
+                        <a href="{% url 'fcns_logistics:delete_expense' expense.id %}" class="btn btn-danger btn-sm">
+                            Eliminar
+                        </a>
+                    </td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
 {% else %}
-    <p>Aún no hay gastos registrados para esta ruta.</p>
+    <p style="color: var(--text-muted);">No hay gastos registrados en esta ruta todavía.</p>
 {% endif %}
 
-<div class="total-banner">
-    Total Acumulado de Gastos: ${{ total_expenses }}
-</div>
-
-<div style="margin-top: 20px; display: flex; gap: 10px; flex-wrap: wrap;">
-    <a href="{% url 'fcns_logistics:add_expense' %}" class="btn btn-success">+ Registrar Gasto</a>
-    <a href="{% url 'fcns_logistics:dashboard' %}" class="btn btn-secondary">← Volver al Dashboard</a>
+<div style="margin-top: 24px;">
+    <a href="{% url 'fcns_logistics:dashboard' %}" class="back-link">← Volver al Dashboard</a>
 </div>
 {% endblock %}

@@ -4,19 +4,23 @@
 {% block container_class %}container-narrow{% endblock %}
 
 {% block content %}
-<h1 style="text-align: center; margin-bottom: 6px;">Crear Cuenta</h1>
-<p style="text-align: center; color: #64748b; margin-top: 0; margin-bottom: 22px;">
-    Regístrate para consultar tus rutas asignadas y registrar gastos
-</p>
+<div style="text-align: center; margin-bottom: 24px;">
+    <h1 style="margin: 0 0 6px 0; font-size: 24px;">Crear Cuenta</h1>
+    <p style="margin: 0; color: var(--text-muted); font-size: 14px;">
+        Regístrate para consultar tus rutas asignadas y registrar gastos
+    </p>
+</div>
 
 <form method="post" class="form-card">
     {% csrf_token %}
     {{ form.non_field_errors }}
     {{ form.as_p }}
-    <button type="submit" class="btn btn-success btn-block">Crear cuenta</button>
+    <button type="submit" class="btn btn-success btn-block" style="margin-top: 8px; padding: 11px 16px;">
+        Crear Cuenta
+    </button>
 </form>
 
-<div style="margin-top: 18px; text-align: center;">
+<div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border-color); text-align: center;">
     {% if user.is_authenticated %}
         <a href="{% url 'fcns_logistics:dashboard' %}" class="back-link">← Volver al Dashboard</a>
     {% else %}

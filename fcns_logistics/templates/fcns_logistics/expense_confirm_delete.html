@@ -4,16 +4,19 @@
 {% block container_class %}container-narrow{% endblock %}
 
 {% block content %}
-<h1>Confirmar Eliminación de Gasto</h1>
-<p>
-    ¿Seguro que deseas eliminar este gasto de la ruta
-    <strong>{{ expense.route.origin }} → {{ expense.route.destination }}</strong>
-    por un monto de <strong>${{ expense.amount }}</strong>?
+<h1 style="margin: 0 0 10px 0; font-size: 22px; color: var(--danger);">Confirmar Eliminación</h1>
+<p style="color: var(--text-muted); font-size: 14px; margin-bottom: 18px;">
+    Esta acción eliminará el registro de forma permanente y actualizará los totales.
 </p>
 
-<form method="post">
+<div style="background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: 8px; padding: 14px 16px; margin-bottom: 22px; font-size: 14px;">
+    <div><strong>Ruta:</strong> {{ expense.route.origin }} → {{ expense.route.destination }}</div>
+    <div style="margin-top: 6px;"><strong>Monto:</strong> ${{ expense.amount }}</div>
+</div>
+
+<form method="post" style="display: flex; gap: 10px; flex-wrap: wrap;">
     {% csrf_token %}
     <button type="submit" class="btn btn-danger">Sí, eliminar gasto</button>
-    <a href="{% url 'fcns_logistics:expenses_total' %}" class="btn btn-secondary">Cancelar</a>
+    <a href="{% url 'fcns_logistics:expenses_total' %}" class="btn btn-outline">Cancelar</a>
 </form>
 {% endblock %}

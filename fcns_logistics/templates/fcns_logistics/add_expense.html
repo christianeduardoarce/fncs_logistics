@@ -4,20 +4,24 @@
 {% block container_class %}container-narrow{% endblock %}
 
 {% block content %}
-<h1>Registrar Gasto</h1>
-<p style="color: #64748b; margin-top: 0;">
-    El gasto quedará guardado en la base de datos asociado a la ruta seleccionada.
-</p>
+<div style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px; margin-bottom: 20px;">
+    <h1 style="margin: 0 0 4px 0; font-size: 22px;">Registrar Gasto</h1>
+    <p style="margin: 0; color: var(--text-muted); font-size: 13.5px;">
+        El registro se guardará directamente en la base de datos asociado a la ruta.
+    </p>
+</div>
 
 <form method="post" class="form-card">
     {% csrf_token %}
     {{ form.non_field_errors }}
     {{ form.as_p }}
-    <button type="submit" class="btn btn-success btn-block">Guardar Gasto</button>
+    <button type="submit" class="btn btn-success btn-block" style="margin-top: 8px; padding: 11px 16px;">
+        Guardar Gasto
+    </button>
 </form>
 
-<div style="margin-top: 16px;">
+<div style="margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border-color); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
     <a href="{% url 'fcns_logistics:expenses_total' %}" class="back-link">Ver Total de Gastos</a>
-    <a href="{% url 'fcns_logistics:dashboard' %}" class="back-link" style="margin-left: 14px;">← Volver al Dashboard</a>
+    <a href="{% url 'fcns_logistics:dashboard' %}" class="back-link">← Dashboard</a>
 </div>
 {% endblock %}
