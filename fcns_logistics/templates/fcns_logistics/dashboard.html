@@ -83,11 +83,18 @@
     <h2>Módulos de Administración</h2>
     <div class="modules-grid">
         <a href="{% url 'fcns_logistics:add_expense' %}" class="btn btn-success">+ Registrar Gasto</a>
+<<<<<<< HEAD
         <a href="{% url 'fcns_logistics:expenses_total' %}" class="btn btn-secondary">Ver Total de Gastos</a>
         {% if user.role == 'ADMIN' or user.is_superuser %}
             <a href="{% url 'fcns_logistics:create_route' %}" class="btn btn-primary">+ Nueva Ruta</a>
             <a href="/admin/fcns_logistics/truck/" class="btn btn-warning">Gestionar Camiones</a>
             <a href="/admin/fcns_logistics/user/" class="btn btn-purple">Gestionar Usuarios</a>
+=======
+        {% if user.role == 'ADMIN' or user.is_superuser %}
+            <a href="{% url 'fcns_logistics:create_route' %}" class="btn btn-primary">+ Nueva Ruta</a>
+            <a href="/admin/fcns_logistics/truck/" class="btn btn-warning">Gestionar Camiones</a>
+            <a href="/admin/fcns_logistics/customuser/" class="btn btn-purple">Gestionar Usuarios</a>
+>>>>>>> 713ae3e0b23fce761de62213715f60ea660e2575
             <a href="/admin/" class="btn">Administración General</a>
         {% endif %}
     </div>

@@ -2,7 +2,11 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView, LogoutView
+<<<<<<< HEAD
 from django.db.models import Count, Sum
+=======
+from django.db.models import Sum
+>>>>>>> 713ae3e0b23fce761de62213715f60ea660e2575
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import ExpenseForm, RouteForm
@@ -75,13 +79,18 @@ def add_expense_view(request):
                 )
             expense.save()
             messages.success(request, "Gasto registrado correctamente.")
+<<<<<<< HEAD
             return redirect('fcns_logistics:expenses_total')
+=======
+            return redirect('fcns_logistics:dashboard')
+>>>>>>> 713ae3e0b23fce761de62213715f60ea660e2575
     else:
         form = ExpenseForm(user=request.user)
 
     return render(request, 'fcns_logistics/add_expense.html', {'form': form})
 
 
+<<<<<<< HEAD
 @login_required
 def expenses_total_view(request):
     if getattr(request.user, 'role', None) == 'DRIVER':
@@ -107,6 +116,8 @@ def expenses_total_view(request):
     return render(request, 'fcns_logistics/expenses_total.html', context)
 
 
+=======
+>>>>>>> 713ae3e0b23fce761de62213715f60ea660e2575
 @login_required
 def route_detail_view(request, pk):
     route = get_object_or_404(Route, pk=pk)
