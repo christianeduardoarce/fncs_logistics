@@ -61,6 +61,32 @@
         color: var(--success);
     }
 
+    .filter-bar {
+        background: var(--bg-subtle);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        padding: 14px 16px;
+        margin-bottom: 18px;
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    .filter-input, .filter-select {
+        padding: 8px 12px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        font-size: 13.5px;
+        background: #ffffff;
+        color: var(--text-main);
+    }
+
+    .filter-input {
+        flex: 1;
+        min-width: 210px;
+    }
+
     .cat-pill {
         display: inline-block;
         padding: 3px 9px;
@@ -101,6 +127,38 @@
 </div>
 
 <h2>Detalle de Gastos</h2>
+
+<form method="get" class="filter-bar">
+    <input
+        type="text"
+        name="q"
+        value="{{ filtro_q }}"
+        placeholder="Buscar descripción o ruta..."
+        class="filter-input"
+    >
+
+    {% if category_choices %}
+    <select name="category" class="filter-select">
+        <option value="">Todas las categorías</option>
+        {% for val, label in category_choices %}
+            <option value="{{ val }}" {% if filtro_category == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+    </select>
+    {% endif %}
+
+    <select name="route" class="filter-select">
+        <option value="">Todas las rutas</option>
+        {% for r in available_routes %}
+            <option value="{{ r.id }}" {% if filtro_route == r.id|stringformat:"s" %}selected{% endif %}>
+                {{ r.origin }} → {{ r.destination }}
+            </option>
+        {% endfor %}
+    </select>
+
+    <button type="submit" class="btn btn-primary btn-sm">Filtrar</button>
+    <a href="{% url 'fcns_logistics:expenses_total' %}" class="btn btn-outline btn-sm">Limpiar</a>
+</form>
+
 {% if expenses_items %}
     <div class="table-responsive">
         <table>
@@ -131,7 +189,7 @@
         </table>
     </div>
 {% else %}
-    <p style="color: var(--text-muted);">No hay gastos registrados todavía.</p>
+    <p style="color: var(--text-muted);">No hay gastos registrados con los filtros seleccionados.</p>
 {% endif %}
 
 {% if por_categoria %}

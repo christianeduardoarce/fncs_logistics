@@ -67,17 +67,40 @@ def dashboard_view(request):
     es_super = _es_superusuario(request.user)
 
     if es_super:
-        routes = Route.objects.all()
+        routes = Route.objects.all().select_related('truck', 'driver')
         expenses = Expense.objects.all()
+        drivers = User.objects.filter(role='DRIVER')
     else:
-        routes = Route.objects.filter(driver=request.user)
+        routes = Route.objects.filter(driver=request.user).select_related('truck', 'driver')
         expenses = Expense.objects.filter(route__driver=request.user)
+        drivers = User.objects.none()
+
+    # Filtros GET para rutas
+    q = (request.GET.get('q') or '').strip()
+    status_filter = (request.GET.get('status') or '').strip()
+    driver_filter = (request.GET.get('driver') or '').strip()
+
+    if q:
+        routes = (
+            routes.filter(origin__icontains=q)
+            | routes.filter(destination__icontains=q)
+            | routes.filter(truck__license_plate__icontains=q)
+        ).distinct()
+
+    if status_filter:
+        routes = routes.filter(status=status_filter)
+
+    if driver_filter and es_super:
+        routes = routes.filter(driver__id=driver_filter)
 
     total_routes = routes.count()
     total_expenses_count = expenses.count()
     total_expenses_amount = expenses.aggregate(total=Sum('amount'))['total'] or 0
     total_trucks = Truck.objects.count()
     total_drivers = User.objects.filter(role='DRIVER').count()
+
+    status_field = Route._meta.get_field('status')
+    status_choices = status_field.choices if status_field.choices else []
 
     context = {
         'routes': routes,
@@ -87,6 +110,11 @@ def dashboard_view(request):
         'total_expenses_amount': total_expenses_amount,
         'total_trucks': total_trucks,
         'total_drivers': total_drivers,
+        'status_choices': status_choices,
+        'drivers_list': drivers,
+        'filtro_q': q,
+        'filtro_status': status_filter,
+        'filtro_driver': driver_filter,
     }
     return render(request, 'fcns_logistics/dashboard.html', context)
 
@@ -115,10 +143,30 @@ def add_expense_view(request):
 def expenses_total_view(request):
     if _es_superusuario(request.user):
         expenses_qs = Expense.objects.all().select_related('route', 'route__truck', 'route__driver')
+        available_routes = Route.objects.all()
     else:
         expenses_qs = Expense.objects.filter(route__driver=request.user).select_related(
             'route', 'route__truck', 'route__driver'
         )
+        available_routes = Route.objects.filter(driver=request.user)
+
+    # Filtros GET para gastos
+    category_filter = (request.GET.get('category') or '').strip()
+    route_filter = (request.GET.get('route') or '').strip()
+    q = (request.GET.get('q') or '').strip()
+
+    if category_filter:
+        expenses_qs = expenses_qs.filter(category=category_filter)
+
+    if route_filter:
+        expenses_qs = expenses_qs.filter(route__id=route_filter)
+
+    if q:
+        expenses_qs = (
+            expenses_qs.filter(description__icontains=q)
+            | expenses_qs.filter(route__origin__icontains=q)
+            | expenses_qs.filter(route__destination__icontains=q)
+        ).distinct()
 
     expenses_list = []
     subtotal_general = 0
@@ -149,6 +197,9 @@ def expenses_total_view(request):
         .order_by('-total')
     )
 
+    category_field = Expense._meta.get_field('category')
+    category_choices = category_field.choices if category_field.choices else []
+
     context = {
         'expenses_items': expenses_list,
         'expenses': expenses_qs,
@@ -157,6 +208,11 @@ def expenses_total_view(request):
         'total_amount': total_general,
         'total_count': total_count,
         'por_categoria': por_categoria,
+        'available_routes': available_routes,
+        'category_choices': category_choices,
+        'filtro_category': category_filter,
+        'filtro_route': route_filter,
+        'filtro_q': q,
     }
     return render(request, 'fcns_logistics/expenses_total.html', context)
 

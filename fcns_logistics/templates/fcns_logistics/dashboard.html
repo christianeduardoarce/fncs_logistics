@@ -107,6 +107,32 @@
         flex-wrap: wrap;
     }
 
+    .filter-bar {
+        background: var(--bg-subtle);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        padding: 14px 16px;
+        margin-bottom: 18px;
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    .filter-input, .filter-select {
+        padding: 8px 12px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        font-size: 13.5px;
+        background: #ffffff;
+        color: var(--text-main);
+    }
+
+    .filter-input {
+        flex: 1;
+        min-width: 210px;
+    }
+
     .status-badge {
         display: inline-block;
         padding: 3px 9px;
@@ -194,47 +220,77 @@
     </div>
 </div>
 
-<div>
-    <h2>{% if es_superusuario %}Rutas Registradas{% else %}Rutas Asignadas{% endif %}</h2>
-    {% if routes %}
-        <div class="table-responsive">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Origen</th>
-                        <th>Destino</th>
-                        <th>Camión</th>
-                        <th>Conductor</th>
-                        <th>Estado</th>
-                        <th>Salida</th>
-                        <th>Acciones</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for route in routes %}
-                    <tr>
-                        <td><strong>{{ route.origin }}</strong></td>
-                        <td>{{ route.destination }}</td>
-                        <td>{{ route.truck.license_plate }}</td>
-                        <td>{{ route.driver.username }}</td>
-                        <td><span class="status-badge">{{ route.get_status_display }}</span></td>
-                        <td>{{ route.departure_date }}</td>
-                        <td class="actions-cell">
-                            <a href="{% url 'fcns_logistics:route_detail' route.id %}" class="btn btn-outline btn-sm">Detalle</a>
-                            {% if es_superusuario %}
-                                <a href="{% url 'fcns_logistics:edit_route' route.id %}" class="btn btn-primary btn-sm">Editar</a>
-                                <a href="{% url 'fcns_logistics:delete_route' route.id %}" class="btn btn-danger btn-sm">Eliminar</a>
-                            {% endif %}
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    {% else %}
-        <div class="empty-state">
-            No hay rutas disponibles para esta sesión por el momento.
-        </div>
+<h2>{% if es_superusuario %}Rutas Registradas{% else %}Rutas Asignadas{% endif %}</h2>
+
+<form method="get" class="filter-bar">
+    <input
+        type="text"
+        name="q"
+        value="{{ filtro_q }}"
+        placeholder="Buscar origen, destino o placa..."
+        class="filter-input"
+    >
+
+    {% if status_choices %}
+    <select name="status" class="filter-select">
+        <option value="">Todos los estados</option>
+        {% for val, label in status_choices %}
+            <option value="{{ val }}" {% if filtro_status == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+    </select>
     {% endif %}
-</div>
+
+    {% if es_superusuario and drivers_list %}
+    <select name="driver" class="filter-select">
+        <option value="">Todos los conductores</option>
+        {% for d in drivers_list %}
+            <option value="{{ d.id }}" {% if filtro_driver == d.id|stringformat:"s" %}selected{% endif %}>{{ d.username }}</option>
+        {% endfor %}
+    </select>
+    {% endif %}
+
+    <button type="submit" class="btn btn-primary btn-sm">Filtrar</button>
+    <a href="{% url 'fcns_logistics:dashboard' %}" class="btn btn-outline btn-sm">Limpiar</a>
+</form>
+
+{% if routes %}
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Origen</th>
+                    <th>Destino</th>
+                    <th>Camión</th>
+                    <th>Conductor</th>
+                    <th>Estado</th>
+                    <th>Salida</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for route in routes %}
+                <tr>
+                    <td><strong>{{ route.origin }}</strong></td>
+                    <td>{{ route.destination }}</td>
+                    <td>{{ route.truck.license_plate }}</td>
+                    <td>{{ route.driver.username }}</td>
+                    <td><span class="status-badge">{{ route.get_status_display }}</span></td>
+                    <td>{{ route.departure_date }}</td>
+                    <td class="actions-cell">
+                        <a href="{% url 'fcns_logistics:route_detail' route.id %}" class="btn btn-outline btn-sm">Detalle</a>
+                        {% if es_superusuario %}
+                            <a href="{% url 'fcns_logistics:edit_route' route.id %}" class="btn btn-primary btn-sm">Editar</a>
+                            <a href="{% url 'fcns_logistics:delete_route' route.id %}" class="btn btn-danger btn-sm">Eliminar</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% else %}
+    <div class="empty-state">
+        No hay rutas que coincidan con los filtros o asignadas a esta sesión.
+    </div>
+{% endif %}
 {% endblock %}
