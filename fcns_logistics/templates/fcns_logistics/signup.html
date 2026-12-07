@@ -3,18 +3,68 @@
 {% block title %}Crear Cuenta - FCNS Logistics{% endblock %}
 {% block container_class %}container-narrow{% endblock %}
 
+{% block extra_css %}
+<style>
+    .auth-header {
+        text-align: center;
+        margin-bottom: 24px;
+    }
+
+    .auth-logo {
+        max-width: 200px;
+        width: 100%;
+        height: auto;
+        display: inline-block;
+        margin-bottom: 12px;
+        border-radius: 12px;
+        box-shadow: var(--shadow-sm);
+    }
+
+    .auth-title {
+        margin: 0 0 6px 0;
+        font-size: 24px;
+        font-weight: 700;
+        color: var(--text-main);
+    }
+
+    .auth-subtitle {
+        margin: 0;
+        color: var(--text-muted);
+        font-size: 14px;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<div style="text-align: center; margin-bottom: 24px;">
-    <h1 style="margin: 0 0 6px 0; font-size: 24px;">Crear Cuenta</h1>
-    <p style="margin: 0; color: var(--text-muted); font-size: 14px;">
+<div class="auth-header">
+    <svg class="auth-logo" viewBox="0 0 220 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="FCNS Logistics">
+        <rect width="220" height="120" rx="14" fill="#15803d"/>
+        <circle cx="62" cy="60" r="30" fill="none" stroke="#bbf7d0" stroke-width="5"/>
+        <path d="M44 68 H74 V50 H86 L94 60 V68 H86" fill="none" stroke="#ffffff" stroke-width="4" stroke-linejoin="round"/>
+        <circle cx="56" cy="70" r="5" fill="#bbf7d0"/>
+        <circle cx="82" cy="70" r="5" fill="#bbf7d0"/>
+        <text x="108" y="56" fill="#ffffff" font-family="Arial, sans-serif" font-size="22" font-weight="700">FCNS</text>
+        <text x="108" y="76" fill="#dcfce7" font-family="Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="1.5">LOGISTICS</text>
+    </svg>
+    <h1 class="auth-title">Crear Cuenta</h1>
+    <p class="auth-subtitle">
         Regístrate para consultar tus rutas asignadas y registrar gastos
     </p>
 </div>
 
 <form method="post" class="form-card">
     {% csrf_token %}
-    {{ form.non_field_errors }}
+
+    {% if form.non_field_errors %}
+        <div class="alert alert-danger">
+            {% for error in form.non_field_errors %}
+                <p style="margin: 0;">{{ error }}</p>
+            {% endfor %}
+        </div>
+    {% endif %}
+
     {{ form.as_p }}
+
     <button type="submit" class="btn btn-success btn-block" style="margin-top: 8px; padding: 11px 16px;">
         Crear Cuenta
     </button>
